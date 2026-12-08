@@ -1340,7 +1340,7 @@ dependencies = [
 
 [[package]]
 name = "dapa_common"
-version = "1.23.3"
+version = "1.24.0"
 dependencies = [
  "actix-rt",
  "actix-web",
@@ -1402,7 +1402,7 @@ dependencies = [
 
 [[package]]
 name = "dapa_daemon"
-version = "1.23.3"
+version = "1.24.0"
 dependencies = [
  "actix-cors",
  "actix-web",
@@ -1444,7 +1444,7 @@ dependencies = [
 
 [[package]]
 name = "dapa_miner"
-version = "1.23.3"
+version = "1.24.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1461,7 +1461,7 @@ dependencies = [
 
 [[package]]
 name = "dapa_wallet"
-version = "1.23.3"
+version = "1.24.0"
 dependencies = [
  "actix-web",
  "actix-web-httpauth",

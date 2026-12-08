@@ -116,6 +116,9 @@ pub const SIDE_BLOCK_REWARD_MIN_PERCENT: u64 = 5;
 // Emission speed factor for the emission curve
 // It is used to calculate based on the supply the block reward
 pub const EMISSION_SPEED_FACTOR: u64 = 21;
+// DAPA halving: once 100M DAPA have been emitted, the block reward halves (800M cap unchanged)
+pub const HALVING_SUPPLY: u64 = 100_000_000 * 100_000_000;
+pub const EMISSION_SPEED_FACTOR_HALVED: u64 = 22;
 
 // 50 million coins premined to block height 1 for system liquidity
 pub const PREMINE_AMOUNT: u64 = 52_000_000 * 100_000_000; // 50M coins in atomic units
@@ -209,7 +212,7 @@ pub const PEER_PACKET_CHANNEL_SIZE: usize = 1024;
 pub const PEER_SEND_BYTES_TIMEOUT: u64 = 3_000;
 
 // Hard Forks configured
-const HARD_FORKS: [HardFork; 6] = [
+const HARD_FORKS: [HardFork; 7] = [
 HardFork {
         height: 0,
         version: BlockVersion::V0,
@@ -248,8 +251,15 @@ HardFork {
         // Expected date: 19/12/2025 ~11pm UTC
         height: 0,
         version: BlockVersion::V5,
-        changelog: "Emission schedule adjustment to 21-year distribution. All nodes must upgrade to v1.23.2 or higher before block 438400.",
+        changelog: "Emission schedule adjustment to 21-year distribution",
         version_requirement: Some(">=1.23.3")
+    },
+    HardFork {
+        // Expected date: ~3 January 2027
+        height: 4_500_000,
+        version: BlockVersion::V5,
+        changelog: "DAPA halving: block reward halves when emitted supply reaches 100M. All nodes must run v1.24.0 or higher.",
+        version_requirement: Some(">=1.24.0")
     }
 ];
 
@@ -288,7 +298,7 @@ const OTHERS_NETWORK_HARD_FORKS: [HardFork; 6] = [
     HardFork {
         height: 0,
         version: BlockVersion::V5,
-        changelog: "Emission schedule adjustment to 21-year distribution. All nodes must upgrade to v1.23.2 or higher before block 438400.",
+        changelog: "Emission schedule adjustment to 21-year distribution",
         version_requirement: Some(">=1.23.3")
     }
 ];

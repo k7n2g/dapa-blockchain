@@ -89,7 +89,7 @@ use xelis_vm::{Environment, tid};
 use crate::{
     config::{
         get_genesis_block_hash, get_hex_genesis_block,
-        DEV_FEES, DEV_PUBLIC_KEY, EMISSION_SPEED_FACTOR, GENESIS_BLOCK_DIFFICULTY,
+        DEV_FEES, DEV_PUBLIC_KEY, EMISSION_SPEED_FACTOR, EMISSION_SPEED_FACTOR_HALVED, HALVING_SUPPLY, GENESIS_BLOCK_DIFFICULTY,
         MILLIS_PER_SECOND, SIDE_BLOCK_REWARD_MAX_BLOCKS, PRUNE_SAFETY_LIMIT,
         SIDE_BLOCK_REWARD_PERCENT, SIDE_BLOCK_REWARD_MIN_PERCENT,
         TIMESTAMP_IN_FUTURE_LIMIT, CHAIN_AVERAGE_BLOCK_TIME_N,
@@ -3582,7 +3582,8 @@ pub fn get_block_reward(supply: u64, block_time_target: u64) -> u64 {
         return 0
     }
 
-    let base_reward = (MAXIMUM_SUPPLY - supply) >> EMISSION_SPEED_FACTOR;
+    let factor = if supply >= HALVING_SUPPLY { EMISSION_SPEED_FACTOR_HALVED } else { EMISSION_SPEED_FACTOR };
+    let base_reward = (MAXIMUM_SUPPLY - supply) >> factor;
     base_reward * block_time_target / MILLIS_PER_SECOND / 180
 }
 
@@ -3634,5 +3635,18 @@ mod tests {
 
         // Max block size EMA is up to x11 the required base fee
         assert_eq!(calculate_required_base_fee(MAX_BLOCK_SIZE), FEE_PER_KB * 11);
+    }
+}
+#[cfg(test)]
+mod halving_tests {
+    use super::*;
+    #[test]
+    fn reward_halves_at_100m() {
+        let t = 5 * MILLIS_PER_SECOND;
+        let before = get_block_reward(HALVING_SUPPLY - 1, t);
+        let after = get_block_reward(HALVING_SUPPLY, t);
+        println!("reward before 100M: {}  after: {}", before, after);
+        assert_eq!(before, 927_183_363);   // 9.27183363 DAPA
+        assert_eq!(after, 463_591_681);    // 4.63591681 DAPA
     }
 }
