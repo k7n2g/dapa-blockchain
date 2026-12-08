@@ -258,8 +258,8 @@ HardFork {
         // Expected date: ~3 January 2027
         height: 4_500_000,
         version: BlockVersion::V5,
-        changelog: "DAPA halving: block reward halves when emitted supply reaches 100M. All nodes must run v1.24.0 or higher.",
-        version_requirement: Some(">=1.24.0")
+        changelog: "DAPA halving: block reward halves when emitted supply reaches 100M. All nodes must run v1.25.0 or higher.",
+        version_requirement: Some(">=1.25.0")
     }
 ];
 
