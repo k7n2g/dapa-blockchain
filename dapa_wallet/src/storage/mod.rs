@@ -95,6 +95,8 @@ pub struct Storage {
     // When the last backup was made
     #[cfg(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown")))]
     last_backup: Option<std::time::Instant>,
+    // True when this database was just restored from the backup copy
+    restored_from_backup: bool,
 }
 
 // Implement an encrypted storage system
@@ -220,6 +222,11 @@ impl EncryptedStorage {
     // Keep a verified backup copy of the wallet database (at most every 10 minutes)
     pub fn backup_if_due(&mut self) {
         self.inner.backup_if_due();
+    }
+
+    // Whether the wallet database was restored from its backup when it was opened
+    pub fn was_restored_from_backup(&self) -> bool {
+        self.inner.was_restored_from_backup()
     }
 
     // Await for the storage to be flushed
@@ -1857,6 +1864,7 @@ impl EncryptedStorage {
 impl Storage {
     pub fn new(name: &str) -> Result<Self> {
         let db = backend::open(name)?;
+        let restored_from_backup = false;
 
         Ok(Self {
             db,
@@ -1864,6 +1872,7 @@ impl Storage {
             name: name.to_string(),
             #[cfg(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown")))]
             last_backup: None,
+            restored_from_backup,
         })
     }
 
@@ -1871,9 +1880,9 @@ impl Storage {
     // data is missing, the last verified backup is restored automatically.
     pub fn open_existing(name: &str) -> Result<Self> {
         #[cfg(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown")))]
-        let db = backend::open_checked(name, AsRef::<[u8]>::as_ref(&MASTER_KEY))?;
-        #[cfg(not(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown"))))]
-        let db = backend::open(name)?;
+        let (db, restored_from_backup) = backend::open_checked(name, MASTER_KEY)?;
+        #[cfg(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown"))]
+        let (db, restored_from_backup) = (backend::open(name)?, false);
 
         Ok(Self {
             db,
@@ -1881,6 +1890,7 @@ impl Storage {
             name: name.to_string(),
             #[cfg(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown")))]
             last_backup: None,
+            restored_from_backup,
         })
     }
 
@@ -1894,7 +1904,7 @@ impl Storage {
         if !due {
             return;
         }
-        match backend::backup(&self.db, &self.name) {
+        match backend::backup(&self.db, &self.name, MASTER_KEY) {
             Ok(()) => {
                 self.last_backup = Some(std::time::Instant::now());
                 debug!("Wallet backup saved");
@@ -1904,8 +1914,14 @@ impl Storage {
     }
 
     // Browser storage has its own persistence: nothing to do
-    #[cfg(not(not(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown"))))]
+    #[cfg(all(target_arch = "wasm32", target_vendor = "unknown", target_os = "unknown"))]
     pub fn backup_if_due(&mut self) {}
+
+    // Whether the wallet database was restored from its backup when it was opened.
+    // History made after that backup is fetched again by the next sync.
+    pub fn was_restored_from_backup(&self) -> bool {
+        self.restored_from_backup
+    }
 
     // save the encrypted form of the master key
     // it can only be decrypted using the password-based key
