@@ -253,6 +253,7 @@ impl BalanceProvider for RocksStorage {
 
             // We need to search through the whole history to see if we have a balance with output
             let mut previous = version.get_previous_topoheight();
+            let mut steps: u64 = 0;
             while let Some(topo) = previous {
                 let versioned_key = Self::get_versioned_account_balance_key(account_id, asset_id, topo);
                 let (previous_topo, balance_type): (Option<u64>, BalanceType) = self.load_from_disk(Column::VersionedBalances, &versioned_key)?;
@@ -262,7 +263,19 @@ impl BalanceProvider for RocksStorage {
                     break;
                 }
 
+                // Versions must always point further back in time; stop on a broken link instead of looping forever
+                if previous_topo.is_some_and(|p| p >= topo) {
+                    log::warn!("Balance history for {} {} points forward at topoheight {}, stopping the search", key.as_address(self.is_mainnet()), asset, topo);
+                    break;
+                }
                 previous = previous_topo;
+
+                // An address that receives every block (e.g. a reward address) can have millions of versions.
+                // Yield regularly so the node stays responsive and request time limits can take effect.
+                steps += 1;
+                if steps % 1024 == 0 {
+                    dapa_common::tokio::task::yield_now().await;
+                }
             }
 
             return Ok(Some(account))

@@ -271,6 +271,7 @@ impl BalanceProvider for SledStorage {
 
             // We need to search through the whole history to see if we have a balance with output
             let mut previous = version.get_previous_topoheight();
+            let mut steps: u64 = 0;
             while let Some(topo) = previous {
                 let previous_version = self.get_balance_at_exact_topoheight(key, asset, topo).await?;
                 if previous_version.contains_output() {
@@ -279,7 +280,19 @@ impl BalanceProvider for SledStorage {
                     break;
                 }
 
-                previous = previous_version.get_previous_topoheight();
+                // Versions must always point further back in time; stop on a broken link instead of looping forever
+                let next = previous_version.get_previous_topoheight();
+                if next.is_some_and(|p| p >= topo) {
+                    log::warn!("Balance history for {} points forward at topoheight {}, stopping the search", key.as_address(self.is_mainnet()), topo);
+                    break;
+                }
+                previous = next;
+
+                // Yield regularly on long histories so the node stays responsive
+                steps += 1;
+                if steps % 1024 == 0 {
+                    dapa_common::tokio::task::yield_now().await;
+                }
             }
 
             return Ok(Some(account))
