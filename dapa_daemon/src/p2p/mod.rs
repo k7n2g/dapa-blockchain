@@ -2349,7 +2349,15 @@ impl<S: Storage> P2pServer<S> {
                 }
             },
             Packet::BootstrapChainRequest(request) => {
-                self.handle_bootstrap_chain_request(peer, request).await?;
+                // Never let one fast sync request hold the storage lock for long. If it does not
+                // finish in time it is dropped, releasing its locks, and the node carries on.
+                match timeout(Duration::from_millis(PEER_TIMEOUT_SERVE_BOOTSTRAP_STEP), self.handle_bootstrap_chain_request(peer, request)).await {
+                    Ok(res) => res?,
+                    Err(e) => {
+                        warn!("Fast sync request from {} took longer than {}ms and was abandoned to keep the node responsive", peer, PEER_TIMEOUT_SERVE_BOOTSTRAP_STEP);
+                        return Err(e.into());
+                    }
+                }
             },
             Packet::BootstrapChainResponse(response) => {
                 debug!("Received a bootstrap chain response ({:?}) from {}", response.kind(), peer);

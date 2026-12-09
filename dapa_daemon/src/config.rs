@@ -190,6 +190,11 @@ pub const PEER_TIMEOUT_REQUEST_OBJECT: u64 = 15_000;
 pub const PEER_OBJECTS_CONCURRENCY: usize = 64;
 // millis until we timeout during a bootstrap request
 pub const PEER_TIMEOUT_BOOTSTRAP_STEP: u64 = 60_000;
+// millis we allow ourself to answer one bootstrap (fast sync) step for a peer.
+// If it takes longer, the request is dropped, which releases every storage lock it holds,
+// so a stuck request can never freeze block processing or other peers.
+// Kept well below PEER_TIMEOUT_BOOTSTRAP_STEP so real requests are never cut short.
+pub const PEER_TIMEOUT_SERVE_BOOTSTRAP_STEP: u64 = 15_000;
 // millis until we timeout during a handshake
 pub const PEER_TIMEOUT_INIT_CONNECTION: u64 = 5_000;
 // millis until we timeout during outgoing connection try

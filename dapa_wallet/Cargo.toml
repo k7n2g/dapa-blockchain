@@ -1,6 +1,6 @@
 [package]
 name = "dapa_wallet"
-version = "1.25.0"
+version = "1.25.1"
 edition = "2021"
 authors = ["Slixe <slixeprivate@gmail.com>"]
 
