@@ -417,6 +417,8 @@ impl Wallet {
 
         // Flush the storage to be sure its written on disk
         storage.flush().await?;
+        // First backup straight away, so a brand-new wallet can always be recovered
+        storage.backup_if_due();
 
         Ok(Self::new(storage, keypair, network, precomputed_tables, n_threads, concurrency))
     }
@@ -428,7 +430,10 @@ impl Wallet {
         }
 
         debug!("Creating storage for {}", name);
-        let storage = Storage::new(name)?;
+        let storage = Storage::open_existing(name)?;
+        if storage.was_restored_from_backup() {
+            warn!("Wallet {} was damaged and has been restored from its last backup. Recent history will be fetched again on the next sync.", name);
+        }
         
         // get password salt for KDF
         debug!("Retrieving password salt from public storage");
@@ -1445,6 +1450,12 @@ pub async fn rescan(&self, mut topoheight: u64, auto_reconnect: bool) -> Result<
     }
 
     // Encrypted storage of the wallet
+    // True when the wallet database was damaged and restored from its backup when opened.
+    // Apps can use this to tell the user, and history after the backup is fetched again by the next sync.
+    pub async fn was_restored_from_backup(&self) -> bool {
+        self.storage.read().await.was_restored_from_backup()
+    }
+
     pub fn get_storage(&self) -> &RwLock<EncryptedStorage> {
         &self.storage
     }
